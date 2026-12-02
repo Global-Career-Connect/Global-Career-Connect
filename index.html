@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Global Career Connect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+
+  <header class="nav">
+    <a class="logo" href="index.html">Global Career Connect</a>
+    <nav aria-label="Main">
+      <a href="#opportunities">Opportunities</a>
+      <a href="#destinations">Destinations</a>
+      <a href="#apply">Apply Online</a>
+      <a href="#track">Track Status</a>
+    </nav>
+    <a class="btn-start" href="#apply">Start Application</a>
+  </header>
+
+  <section class="hero">
+    <div class="flight">
+      <!-- Placeholder illustration: can be replaced with a licensed aircraft photo -->
+      <svg class="plane" viewBox="0 0 1000 300" role="img" aria-label="White passenger aircraft marked Global Career Connect">
+        <defs>
+          <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff"/><stop offset="0.65" stop-color="#eef3f8"/><stop offset="1" stop-color="#b8c8d9"/>
+          </linearGradient>
+        </defs>
+        <path d="M110 140 L45 35 Q42 25 55 25 L100 28 L235 135 Z" fill="#e8eef5"/>
+        <path d="M470 150 L350 70 L385 68 L590 140 Z" fill="#c3d0de"/>
+        <path d="M60 150 Q90 128 190 122 L820 116 Q935 122 968 160 Q940 188 840 192 L330 194 Q180 188 60 150 Z" fill="url(#body)"/>
+        <path d="M115 148 L35 178 L75 183 L215 164 Z" fill="#d5dfea"/>
+        <path d="M455 170 L270 280 L330 282 L640 178 Z" fill="#d9e3ed"/>
+        <rect x="455" y="200" width="110" height="38" rx="19" fill="#c5d2e0"/>
+        <ellipse cx="562" cy="219" rx="8" ry="16" fill="#52677e"/>
+        <path d="M250 137 H830" stroke="#6d89a8" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 15"/>
+        <path d="M885 133 Q915 138 932 151 L890 149 Z" fill="#35506e"/>
+        <text x="300" y="170" textLength="500" lengthAdjust="spacingAndGlyphs" font-size="30" font-weight="700" fill="#0b4a8f">Global Career Connect</text>
+      </svg>
+
+      <a class="btn-cv" href="#cv" id="cvButton" aria-label="Open CV section">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM15 2v5h5M9 12h8M9 16h8"/></svg>
+        <span>CV</span>
+      </a>
+    </div>
+
+    <ul class="stats">
+      <li><span><strong>[00]+</strong> Destination Countries</span></li>
+      <li><span><strong>[0,000]+</strong> Job Placements</span></li>
+      <li><span><strong>100%</strong> Digital Applications</span></li>
+    </ul>
+
+    <div class="headline">
+      <h1>Find the Best Roles Across Borders</h1>
+      <p>Apply online, submit your credentials digitally, and track international opportunities worldwide.</p>
+    </div>
+
+    <form class="search" id="searchForm" action="#apply" method="get">
+      <fieldset class="sectors">
+        <legend class="sr-only">Sector</legend>
+        <label>
+          <input type="radio" name="sector" value="all" checked>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>All Sectors</span>
+        </label>
+        <label>
+          <input type="radio" name="sector" value="healthcare">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>Healthcare</span>
+        </label>
+        <label>
+          <input type="radio" name="sector" value="security">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Security</span>
+        </label>
+        <label>
+          <input type="radio" name="sector" value="domestic">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Domestic Services</span>
+        </label>
+        <label>
+          <input type="radio" name="sector" value="casual">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20v-6a6 6 0 0 1 12 0v6M12 6V3"/></svg>Casual Work</span>
+        </label>
+      </fieldset>
+
+      <div class="fields">
+        <div class="field">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c4 4 4 14 0 18M12 3c-4 4-4 14 0 18"/></svg>
+          <div>
+            <label for="country">Country</label>
+            <select id="country" name="country" required>
+              <option value="" disabled selected>Select a country</option>
+              <option value="AE">United Arab Emirates</option>
+              <option value="US">United States</option>
+              <option value="CA">Canada</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field field-role">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          <div>
+            <label for="role">Target Role</label>
+            <input id="role" name="role" type="text" role="combobox" aria-expanded="false" aria-controls="roleList" aria-autocomplete="list" autocomplete="off" placeholder="Select a role" required>
+            <ul class="role-list" id="roleList" role="listbox" aria-label="Available roles" hidden></ul>
+          </div>
+          <button type="button" class="chev" id="roleToggle" aria-label="Show roles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+
+        <button class="btn-apply" type="submit">Apply Now</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<section class="apply" id="apply" aria-labelledby="applyTitle">
+  <h2 id="applyTitle">Apply Online</h2>
+  <p class="apply-intro">Choose a country and role above, then complete your details. Applying does not guarantee a job or a visa.</p>
+
+  <form id="applyForm" novalidate>
+    <div class="grid">
+      <div class="f"><label for="a_country">Country</label><input id="a_country" name="country" type="text" readonly placeholder="Choose a country above"></div>
+      <div class="f"><label for="a_role">Target Role</label><input id="a_role" name="role" type="text" readonly placeholder="Choose a role above"></div>
+
+      <div class="f"><label for="full_name">Full name</label><input id="full_name" name="full_name" type="text" autocomplete="name" required><p class="err" id="e_full_name"></p></div>
+      <div class="f"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required><p class="err" id="e_email"></p></div>
+
+      <div class="f"><label for="phone">Phone Number</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX or +254 7XX XXX XXX" required><p class="err" id="e_phone"></p></div>
+      <div class="f"><label for="national_id">National ID Number</label><input id="national_id" name="national_id" type="text" inputmode="numeric" maxlength="8" placeholder="e.g. 12345678" required><p class="err" id="e_national_id"></p></div>
+
+      <div class="f"><label for="experience">Years of Experience</label><input id="experience" name="experience_years" type="number" inputmode="decimal" min="0" max="60" step="0.5" placeholder="e.g. 3" required><p class="err" id="e_experience"></p></div>
+      <div class="f" id="cv"><label for="cv_file">CV (PDF or Word)</label><input id="cv_file" name="cv" type="file" accept=".pdf,.doc,.docx" required><p class="err" id="e_cv"></p></div>
+    </div>
+
+    <label class="consent" for="consent"><input id="consent" name="consent" type="checkbox" required>I agree that Global Career Connect may use these details to process my job application.</label>
+    <p class="err" id="e_consent"></p>
+
+    <button class="btn-apply submit" type="submit">Submit Application</button>
+    <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+  </form>
+</section>
+<script src="script.js"></script>
+</body>
+</html>
