@@ -1,0 +1,19 @@
+{
+  "name": "global-career-connect",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Global Career Connect application platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0"
+  }
+}

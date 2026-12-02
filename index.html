@@ -26,6 +26,7 @@
 
         <div class="nav-actions">
           <a class="btn-start" href="#apply" id="startAppBtn">Start Application</a>
+          <span class="account-status" id="accountStatus" aria-live="polite"></span>
           <button class="btn-account" type="button" id="accountBtn" aria-label="Candidate portal sign in">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="8.5" r="3.75"/>
@@ -86,19 +87,7 @@
           <fieldset class="sectors">
             <legend class="sr-only">Filter by sector</legend>
             <label>
-              <input type="radio" name="sector" value="all" checked>
-              <span>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/>
-                  <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/>
-                  <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/>
-                  <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4"/>
-                </svg>
-                All Sectors
-              </span>
-            </label>
-            <label>
-              <input type="radio" name="sector" value="healthcare">
+              <input type="radio" name="sector" value="healthcare" checked>
               <span>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z"/>
@@ -106,6 +95,9 @@
                 Healthcare
               </span>
             </label>
+            <label><input type="radio" name="sector" value="security"><span>Security</span></label>
+            <label><input type="radio" name="sector" value="domestic"><span>Domestic</span></label>
+            <label><input type="radio" name="sector" value="casual"><span>Casual</span></label>
           </fieldset>
 
           <div class="fields">
@@ -181,7 +173,7 @@
         <h2 id="applyHeading">Apply Online</h2>
         <p class="card-lead">Submit your digital profile, attach your CV and license credentials, and receive a live tracking reference instantly.</p>
 
-        <form class="app-form" id="applyForm">
+        <form class="app-form" id="applyForm" novalidate>
           <input type="hidden" id="a_country" name="a_country">
           <input type="hidden" id="a_role" name="a_role">
 
@@ -192,22 +184,9 @@
               <small class="err" id="e_full_name"></small>
             </label>
             <label class="f">
-              <span>Email Address</span>
-              <input type="email" name="email" id="email" placeholder="amara@example.com" required>
-              <small class="err" id="e_email"></small>
-            </label>
-          </div>
-
-          <div class="form-row">
-            <label class="f">
               <span>Phone Number</span>
               <input type="tel" name="phone" id="phone" placeholder="0712 345 678" required>
               <small class="err" id="e_phone"></small>
-            </label>
-            <label class="f">
-              <span>ID Number</span>
-              <input type="text" name="national_id" id="national_id" inputmode="numeric" placeholder="7 to 9 digits" required>
-              <small class="err" id="e_national_id"></small>
             </label>
           </div>
 
@@ -217,6 +196,8 @@
               <input type="number" name="experience" id="experience" min="0" max="60" step="1" value="0" required>
               <small class="err" id="e_experience"></small>
             </label>
+          </div>
+          <div class="form-row">
             <label class="f">
               <span>CV (PDF or Word, max 5 MB)</span>
               <input type="file" name="cv_file" id="cv_file" accept=".pdf,.doc,.docx" required>
@@ -225,8 +206,8 @@
           </div>
 
           <div class="consent">
-            <input type="checkbox" name="consent" id="consent" checked hidden>
-            <span>By submitting, I agree to the processing of my application data.</span>
+            <label><input type="checkbox" name="consent" id="consent" required>
+              <span>By submitting, I agree to the processing of my application data.</span></label>
             <small class="err" id="e_consent"></small>
           </div>
 
@@ -243,22 +224,25 @@
 
       <div class="workspace-card" id="track" aria-labelledby="trackHeading">
         <span class="eyebrow">Real-Time Verification</span>
-        <h2 id="trackHeading">Track Application Status</h2>
-        <p class="card-lead">Enter your reference code to inspect credential verification, employer interviews, and visa issuance progress.</p>
-
-        <form class="track-form" id="trackForm">
-          <input type="text" id="trackInput" value="GCC-2026-4108" placeholder="Enter ID (e.g. GCC-2026-4108)" aria-label="Application tracking ID" required>
-          <button type="submit">Check Status</button>
-        </form>
-
-        <div class="sample-ids">
-          <span>Try sample IDs:</span>
-          <button type="button" class="chip-id" data-id="GCC-2026-4108">GCC-2026-4108</button>
-          <button type="button" class="chip-id" data-id="GCC-2026-7392">GCC-2026-7392</button>
-        </div>
-
-        <div class="tracker-result" id="trackerResult"></div>
+        <h2 id="trackHeading">Your Application Status</h2>
+        <p class="card-lead">Sign in to view your applications and their verified status history.</p>
+        <button type="button" class="btn-submit" id="openPortalBtn">Sign In to View Applications</button>
       </div>
+    </section>
+
+    <section class="panel-section dashboard" id="applicantDashboard" aria-labelledby="applicantDashboardHeading" hidden>
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Applicant Portal</span>
+          <h2 id="applicantDashboardHeading">My Applications</h2>
+        </div>
+        <div class="dashboard-actions">
+          <button class="btn-submit" type="button" id="refreshApplicationsBtn">Refresh</button>
+          <button class="auth-switch" type="button" id="signOutBtn">Sign Out</button>
+        </div>
+      </div>
+      <p class="dashboard-message" id="applicantDashboardMessage" role="status"></p>
+      <div class="application-list" id="applicantApplications"></div>
     </section>
 
     <footer class="site-footer">
@@ -287,6 +271,9 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" defer></script>
+  <script src="./auth-utils.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script src="./portal.js" defer></script>
 </body>
 </html>

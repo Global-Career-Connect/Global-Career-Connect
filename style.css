@@ -142,6 +142,16 @@ button, input, select {
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
+.account-status {
+  max-width: 190px;
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .btn-account:hover {
   background: rgba(255, 255, 255, 0.28);
   transform: translateY(-1px);
@@ -824,7 +834,22 @@ button, input, select {
 }
 
 .consent input[type="checkbox"] {
-  display: none;
+  display: inline-block;
+  width: auto;
+  height: auto;
+  margin: 2px 8px 0 0;
+  flex-shrink: 0;
+}
+
+.consent label {
+  display: flex;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.consent label span {
+  margin: 0;
+  font-weight: 400;
 }
 
 .err {
@@ -1173,6 +1198,512 @@ button, input, select {
   margin-bottom: 14px;
 }
 
+.auth-form,
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-form {
+  gap: 14px;
+}
+
+.auth-form label {
+  color: #465d78;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.auth-form input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid #d7e2ef;
+  border-radius: 10px;
+  color: var(--navy);
+  font: inherit;
+}
+
+.auth-form .btn-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.auth-switch {
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.auth-message,
+.dashboard-message {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--slate);
+  font-size: 0.88rem;
+}
+
+.auth-message.bad,
+.dashboard-message.bad {
+  color: #b42318;
+}
+
+.dashboard-message.ok {
+  color: #137343;
+}
+
+.dashboard-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.application-list {
+  display: grid;
+  gap: 16px;
+}
+
+.application-card {
+  padding: 18px;
+  border: 1px solid #dfe8f3;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--navy);
+}
+
+.application-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.application-card-head > div {
+  display: grid;
+  gap: 4px;
+}
+
+.application-card-head > div > span,
+.application-date,
+.empty-state {
+  color: var(--slate);
+  font-size: 0.84rem;
+}
+
+.application-date {
+  margin: 12px 0;
+}
+
+.application-card .timeline {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e7eff8;
+}
+
+.cv-link {
+  display: inline-block;
+  margin: 4px 0;
+  color: var(--blue);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.status-control {
+  display: grid;
+  gap: 5px;
+  color: var(--slate);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.status-control select {
+  max-width: 220px;
+  padding: 8px 10px;
+  border: 1px solid #cddcf0;
+  border-radius: 9px;
+  color: var(--navy);
+  background: #fff;
+}
+
+.applicant-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  margin: 16px 0;
+}
+
+.applicant-details div {
+  min-width: 0;
+}
+
+.applicant-details dt {
+  color: var(--slate);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.applicant-details dd {
+  overflow-wrap: anywhere;
+  font-size: 0.86rem;
+}
+
+.admin-page {
+  min-height: 100vh;
+  background: #f3f7fc;
+  color: var(--navy);
+}
+
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px clamp(18px, 4vw, 56px);
+  background: var(--navy);
+  color: #fff;
+}
+
+.admin-brand {
+  color: #fff;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.admin-session,
+.admin-heading,
+.admin-drawer-heading,
+.admin-drawer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-session {
+  color: #e7eef9;
+  font-size: 0.85rem;
+}
+
+.admin-public-link {
+  color: #fff;
+  font-weight: 600;
+}
+
+.admin-session .auth-switch {
+  color: #fff;
+}
+
+.admin-main {
+  width: min(1500px, calc(100% - 40px));
+  margin: 30px auto 60px;
+}
+
+.admin-access-card {
+  width: min(480px, 100%);
+  margin: 10vh auto 0;
+  padding: 30px;
+  border: 1px solid #dfe8f3;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 48px rgba(27, 55, 91, 0.08);
+}
+
+.admin-access-card h1,
+.admin-heading h1 {
+  margin: 6px 0 8px;
+  color: var(--navy);
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+.admin-access-card > p,
+.admin-heading p {
+  color: var(--slate);
+  line-height: 1.5;
+}
+
+.admin-back-link {
+  display: inline-block;
+  margin-top: 18px;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.admin-back-button {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 10px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.admin-workspace[hidden],
+.admin-access-card[hidden],
+.admin-session[hidden],
+.admin-drawer-backdrop[hidden] {
+  display: none !important;
+}
+
+.admin-heading {
+  margin-bottom: 18px;
+}
+
+.admin-heading p {
+  margin: 0;
+}
+
+.admin-refresh {
+  flex: 0 0 auto;
+}
+
+.admin-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.admin-kpi {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #dfe8f3;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--slate);
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-kpi strong {
+  color: var(--navy);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 1.7rem;
+}
+
+.admin-kpi.is-active {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(52, 111, 201, 0.12);
+}
+
+.admin-toolbar {
+  display: grid;
+  grid-template-columns: minmax(240px, 2fr) repeat(2, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 20px 0 14px;
+}
+
+.admin-toolbar label {
+  display: grid;
+  gap: 6px;
+  color: var(--slate);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.admin-toolbar input,
+.admin-toolbar select,
+.admin-status-editor select {
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid #cddcf0;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--navy);
+  font: inherit;
+}
+
+.admin-table-wrap {
+  overflow: auto;
+  border: 1px solid #dfe8f3;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.admin-table {
+  width: 100%;
+  min-width: 1280px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #e8eef6;
+  vertical-align: top;
+}
+
+.admin-table th {
+  position: sticky;
+  top: 0;
+  background: #f7f9fc;
+  color: var(--slate);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.admin-table td {
+  font-size: 0.82rem;
+}
+
+.admin-table td a {
+  overflow-wrap: anywhere;
+}
+
+.admin-table td > span {
+  display: block;
+  margin-top: 4px;
+  color: var(--slate);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #edf2f8;
+  color: #40536b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-approved,
+.status-shortlisted {
+  background: #e6f5ed;
+  color: #137343;
+}
+
+.status-rejected,
+.status-withdrawn {
+  background: #fcebea;
+  color: #b42318;
+}
+
+.status-under_review,
+.status-visa_processing,
+.status-interview_scheduled {
+  background: #fff4d6;
+  color: #855b00;
+}
+
+.table-action {
+  padding: 7px 9px;
+  border: 1px solid #cddcf0;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--blue);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.admin-empty-state {
+  padding: 24px;
+  color: var(--slate);
+  text-align: center;
+}
+
+.admin-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  justify-items: end;
+  background: rgba(15, 29, 48, 0.55);
+}
+
+.admin-drawer {
+  width: min(680px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  padding: 26px clamp(18px, 4vw, 34px);
+  background: #fff;
+  box-shadow: -16px 0 48px rgba(15, 29, 48, 0.18);
+}
+
+.admin-drawer-heading h2 {
+  margin: 5px 0 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.admin-snapshot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin: 20px 0;
+}
+
+.admin-snapshot div {
+  min-width: 0;
+}
+
+.admin-snapshot dt {
+  color: var(--slate);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.admin-snapshot dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+
+.admin-drawer-actions {
+  justify-content: flex-start;
+  padding: 4px 0 18px;
+}
+
+.admin-status-editor,
+.admin-history {
+  padding: 18px 0;
+  border-top: 1px solid #e7eff8;
+}
+
+.admin-status-editor h3,
+.admin-history h3 {
+  margin: 0 0 12px;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 1rem;
+}
+
+.admin-status-editor > label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--slate);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.admin-status-editor > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-status-editor select {
+  flex: 1;
+}
+
+.admin-history .timeline {
+  margin: 0;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1213,6 +1744,19 @@ input:focus-visible {
   .page-wrap { padding: 12px 12px 32px; }
   .shell { padding: 16px 16px 22px; border-radius: 22px; }
   .jobs-grid, .dest-grid, .fields, .form-row { grid-template-columns: 1fr; }
+  .admin-main { width: calc(100% - 24px); margin-top: 18px; }
+  .admin-topbar { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .admin-session { width: 100%; flex-wrap: wrap; }
+  .admin-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .admin-kpi { padding: 13px; font-size: 0.78rem; }
+  .admin-kpi strong { font-size: 1.4rem; }
+  .admin-toolbar { grid-template-columns: 1fr; }
+  .admin-heading { align-items: flex-start; flex-direction: column; }
+  .admin-access-card { padding: 23px; }
+  .admin-snapshot { grid-template-columns: 1fr; }
+  .admin-status-editor > div { align-items: stretch; flex-direction: column; }
+  .admin-status-editor select,
+  .admin-status-editor .btn-submit { width: 100%; }
   .panel-section, .workspace-card { padding: 20px 18px; border-radius: 20px; }
   .form-footer { flex-direction: column; align-items: stretch; }
 }

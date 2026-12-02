@@ -7,11 +7,7 @@ const SECTORS = {
   domestic: ['House Help'],
   casual: ['Casual Worker']
 };
-SECTORS.all = [].concat(SECTORS.healthcare, SECTORS.security, SECTORS.domestic, SECTORS.casual);
-
-// Set to your backend address (e.g. "/api/apply.php") once it exists. While empty,
-// applications are saved only in this browser (localStorage) for testing.
-const API_URL = '';
+window.GCC_SECTORS = SECTORS;
 
 const $ = (id) => document.getElementById(id);
 const form = $('searchForm');
@@ -117,10 +113,8 @@ function normalisePhone(v) {
   return m ? '+254' + m[1] : null;
 }
 const checks = {
-  full_name: (v) => (v.trim().split(/\s+/).length >= 2 ? '' : 'Enter your full name (at least two names).'),
-  email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Enter a valid email address.'),
+  full_name: (v) => (window.GCC_AUTH_UTILS.isValidApplicantName(v) ? '' : 'Enter a realistic name using at least two letters.'),
   phone: (v) => (normalisePhone(v) ? '' : 'Enter a valid Kenyan phone number, e.g. 0712 345 678 or +254 712 345 678.'),
-  national_id: (v) => (/^\d{7,9}$/.test(v.trim()) ? '' : 'Enter your National ID number (7 to 9 digits).'),
   experience: (v) => {
     if (v.trim() === '') return 'Enter your years of experience (0 if none).';
     const n = Number(v);
@@ -139,83 +133,9 @@ Object.keys(checks).forEach((id) => {
   $(id).addEventListener('blur', () => setErr(id, checks[id]($(id).value)));
 });
 
-/* ---------- Submit ---------- */
-const applyForm = $('applyForm');
-const msg = $('formMsg');
-
-applyForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  msg.className = 'form-msg'; msg.textContent = '';
-  let first = null;
-  const fail = (id, text, el) => { setErr(id, text); if (text && !first) first = el || $(id); };
-
-  Object.keys(checks).forEach((id) => fail(id, checks[id]($(id).value)));
-  const file = $('cv_file').files[0];
-  fail('cv', !file ? 'Upload your CV.' : file.size > 5 * 1024 * 1024 ? 'CV must be 5 MB or smaller.' : !/\.(pdf|docx?)$/i.test(file.name) ? 'CV must be a PDF or Word file.' : '', $('cv_file'));
-  $('e_consent').textContent = $('consent').checked ? '' : 'Please agree to continue.';
-  if (!$('consent').checked && !first) first = $('consent');
-
-  if (!$('a_country').value || !$('a_role').value) {
-    msg.className = 'form-msg bad';
-    msg.textContent = 'Choose a country and a target role in the search panel at the top, then press Apply Now.';
-    return;
-  }
-  if (first) { first.focus(); return; }
-
-  const record = {
-    reference: 'GCC-' + Date.now().toString(36).toUpperCase(),
-    submitted_at: new Date().toISOString(),
-    sector: currentSector(),
-    country: $('a_country').value,
-    role: $('a_role').value,
-    full_name: $('full_name').value.trim(),
-    email: $('email').value.trim(),
-    phone: normalisePhone($('phone').value),
-    national_id: $('national_id').value.trim(),
-    experience_years: Number($('experience').value),
-    cv_filename: file.name
-  };
-
-  try {
-    if (API_URL) {
-      const data = new FormData();
-      Object.entries(record).forEach(([k, v]) => data.append(k, v));
-      data.append('cv', file);
-      const res = await fetch(API_URL, { method: 'POST', body: data });
-      if (!res.ok) throw new Error('Server error');
-    } else {
-      const saved = JSON.parse(localStorage.getItem('gcc_applications') || '[]');
-      if (saved.some((a) => a.national_id === record.national_id && a.role === record.role && a.country === record.country)) {
-        msg.className = 'form-msg bad';
-        msg.textContent = 'You have already applied for this role in this country.';
-        return;
-      }
-      saved.push(record);
-      localStorage.setItem('gcc_applications', JSON.stringify(saved));
-    }
-  } catch (err) {
-    msg.className = 'form-msg bad';
-    msg.textContent = 'We could not submit your application. Please try again.';
-    return;
-  }
-
-  msg.className = 'form-msg ok';
-  msg.textContent = 'Application received. Your reference number is ' + record.reference + '. Receiving your application does not guarantee a job or a visa.';
-  applyForm.reset();
-  syncApplyForm();
-  msg.scrollIntoView({ behavior: 'smooth', block: 'center' });
-});
-
 syncApplyForm();
 
-// Hero CV button -> jump to apply + open CV upload
-(function () {
-  const b = document.getElementById('cvButton');
-  if (!b) return;
-  b.addEventListener('click', () => {
-    const applySection = document.getElementById('apply');
-    if (applySection) applySection.scrollIntoView({ behavior: 'smooth' });
-    const cv = document.getElementById('cv_file');
-    if (cv) { try { cv.click(); } catch (_) {} }
-  });
-})();
+document.getElementById('cvButton').addEventListener('click', () => {
+  document.getElementById('apply').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('cv_file').click();
+});
