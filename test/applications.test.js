@@ -62,8 +62,8 @@ test('config endpoint fails closed when public settings are missing', async () =
 test('Supabase config falls back to public credentials for static hosting', async () => {
   const originalFetch = global.fetch;
   const fallback = {
-    url: 'https://umxrefndmnxneznjixvea.supabase.co',
-    anonKey: 'sb_publishable_QBlewgDNaHR64up5aHHA9A_MvIYq4k0'
+    url: 'https://umxrefndmnxeznjixvea.supabase.co',
+    anonKey: 'sb_publishable_QBlEwgDNaHR64up5AhHA9A_Wv1Yq4k0'
   };
   try {
     global.fetch = async () => ({

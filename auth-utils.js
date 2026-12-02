@@ -1,6 +1,6 @@
 const PUBLIC_SUPABASE_CONFIG = Object.freeze({
-  url: 'https://umxrefndmnxneznjixvea.supabase.co',
-  anonKey: 'sb_publishable_QBlewgDNaHR64up5aHHA9A_MvIYq4k0'
+  url: 'https://umxrefndmnxeznjixvea.supabase.co',
+  anonKey: 'sb_publishable_QBlEwgDNaHR64up5AhHA9A_Wv1Yq4k0'
 });
 
 async function getSupabaseConfig() {
