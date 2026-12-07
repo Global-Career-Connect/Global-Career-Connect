@@ -29,12 +29,24 @@ npm start
 Open `http://localhost:3000`. Supabase Auth must allow the local application URL as a redirect/site URL. The HTML, scripts, and navigation use relative paths so the same frontend works under a GitHub Pages project subpath.
 Authorized admins can open `http://localhost:3000/admin.html` directly or are redirected there after signing in. The Admin Workspace verifies the signed-in user against `public.user_roles`; use `/index.html?view=applicant` to stay on the applicant site when signed in as an admin.
 
+## Standalone simulated M-Pesa screen
+
+Open `/payment-demo.html` to try the standalone payment-screen simulation with a fake applicant. It makes no payment-provider or Supabase requests and does not change application records. Application submissions use the separate verification checkout below.
+
+## Structured digital CVs
+
+Apply the SQL migration in `supabase/migrations/20261207090000_add_application_cv_data.sql` to the Supabase database before accepting builder-based applications. It adds `applications.cv_data` and makes `cv_object_path` nullable; existing uploaded CV records and the admin download fallback remain supported. Applicants can build, preview, and print a CV, and authorized users can reopen the submitted CV snapshot from the applicant portal or admin workspace.
+
+## M-Pesa verification checkout
+
+Apply `supabase/migrations/20261207093000_add_application_payment_checkout.sql` after the CV migration. New applications redirect to `/checkout.html`; unpaid applications can reopen it from My Applications. The checkout currently simulates STK confirmation only: no M-Pesa request or money movement occurs, test receipts start with `SIM-`, and admin application processing remains locked until a live Daraja-verified receipt is available. The Pay-To-Till option is shown but cannot accept manual payments until verified Till instructions are configured. Replace the simulated confirmation RPC with server-side Daraja integration before using this for real payments.
+
 ## Database and Storage assumptions
 
 The application expects these existing Supabase resources:
 
 - `public.applicant_profiles`: `id` (Auth user UUID), `full_name`, `phone`, and `updated_at`.
-- `public.applications`: `id`, `reference`, `applicant_id`, `applicant_name`, `applicant_email`, `applicant_phone`, `sector`, `role`, `country`, `experience_years`, `cv_object_path`, `cv_original_name`, `status`, `submitted_at`, and `updated_at`.
+- `public.applications`: `id`, `reference`, `applicant_id`, `applicant_name`, `applicant_email`, `applicant_phone`, `sector`, `role`, `country`, `experience_years`, `cv_object_path`, `cv_original_name`, `cv_data`, `payment_status`, `payment_amount`, `payment_phone`, `mpesa_receipt`, `paid_at`, `status`, `submitted_at`, and `updated_at`.
 - `public.application_status_history`: `application_id`, `status`, `note`, `changed_at`, and `changed_by`.
 - `public.user_roles`: `user_id` and `role`, including `admin`.
 - Private Storage bucket `cvs`, with policies allowing the owner and authorized admins to upload/read objects under the user's UUID folder.

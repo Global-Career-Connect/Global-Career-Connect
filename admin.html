@@ -117,6 +117,7 @@
               <th scope="col">Role &amp; Country</th>
               <th scope="col">Experience</th>
               <th scope="col">Current Status</th>
+              <th scope="col">Payment</th>
               <th scope="col">Submitted Date</th>
               <th scope="col">Actions</th>
             </tr>
@@ -140,10 +141,12 @@
       <p class="dashboard-message" id="drawerMessage" role="status"></p>
       <dl class="admin-snapshot" id="applicationSnapshot"></dl>
       <div class="admin-drawer-actions">
-        <button class="btn-submit" id="downloadCv" type="button">Download CV</button>
+        <button class="btn-submit" id="viewGeneratedCv" type="button" hidden>View Generated CV</button>
+        <button class="btn-submit" id="downloadUploadedCv" type="button" hidden>Download Uploaded CV</button>
       </div>
       <section class="admin-status-editor" aria-labelledby="statusEditorHeading">
         <h3 id="statusEditorHeading">Update status</h3>
+        <p id="paymentProcessingNotice" class="payment-processing-notice" hidden></p>
         <label for="drawerStatus">Application status</label>
         <div>
           <select id="drawerStatus">
@@ -169,6 +172,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" defer></script>
   <script src="./auth-utils.js" defer></script>
+  <script src="./cv-data.js" defer></script>
+  <script src="./cv-preview.js" defer></script>
   <script src="./admin.js" defer></script>
 </body>
 </html>

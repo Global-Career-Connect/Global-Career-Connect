@@ -100,9 +100,18 @@ test('serves a public applicant page and a separate admin workspace', async () =
   assert.equal(applicantView.status, 200);
   const html = await page.text();
   assert.match(html, /id="applicantDashboard"/);
+  assert.match(html, /id="cvSummary"/);
+  assert.match(html, /id="previewDraftCv"/);
+  assert.match(html, /data-cv-field="startDate" type="date"/);
+  assert.match(html, /data-cv-field="endDate" type="date"/);
+  assert.match(html, /data-cv-field="completionDate" type="date"/);
+  assert.match(html, /id="latestApplicationStatus"/);
+  assert.doesNotMatch(html, /<input[^>]+type="file"[^>]+id="cv_file"/);
   assert.doesNotMatch(html, /\badmin\b/i);
   assert.match(html, /src="\.\/portal\.js"/);
   assert.match(html, /src="\.\/auth-utils\.js"/);
+  assert.match(html, /src="\.\/cv-data\.js"/);
+  assert.match(html, /src="\.\/cv-preview\.js"/);
   assert.doesNotMatch(html, /(?:src|href)=["']\/(?!\/)/);
 
   const portal = await fetch(baseUrl + '/portal.js');
@@ -111,13 +120,23 @@ test('serves a public applicant page and a separate admin workspace', async () =
   assert.match(portalScript, /auth\.getUser\(\)/);
   assert.match(portalScript, /window\.location\.replace\('\.\/admin\.html'\)/);
   assert.match(portalScript, /view.*applicant/);
+  assert.match(portalScript, /loadLatestApplicationStatus/);
+  assert.match(portalScript, /Your latest application/);
   assert.match(portalScript, /emailRedirectTo:\s*window\.location\.origin \+ window\.location\.pathname/);
+  for (const script of ['cv-data.js', 'cv-preview.js']) {
+    const response = await fetch(`${baseUrl}/${script}`);
+    assert.equal(response.status, 200);
+  }
 
   const adminPage = await fetch(baseUrl + '/admin.html');
   assert.equal(adminPage.status, 200);
   assert.equal(adminPage.headers.get('cache-control'), 'no-store');
   const adminHtml = await adminPage.text();
   assert.match(adminHtml, /id="adminWorkspace"[^>]*hidden/);
+  assert.match(adminHtml, /id="viewGeneratedCv"/);
+  assert.match(adminHtml, /id="downloadUploadedCv"/);
+  assert.match(adminHtml, /<th scope="col">Payment<\/th>/);
+  assert.match(adminHtml, /src="\.\/cv-preview\.js"/);
   assert.match(adminHtml, /id="adminSignIn"/);
   assert.match(adminHtml, /src="\.\/admin\.js"/);
   assert.match(adminHtml, /href="\.\/index\.html\?view=applicant"/);
@@ -128,6 +147,22 @@ test('serves a public applicant page and a separate admin workspace', async () =
   const adminCode = await adminScript.text();
   assert.match(adminCode, /from\('user_roles'\)/);
   assert.match(adminCode, /createSignedUrl[\s\S]*download: application\.cv_original_name \|\| true/);
+  assert.match(adminCode, /\.select\([^)]*cv_data/);
+  assert.match(adminCode, /GCC_CV_PREVIEW\.open/);
+  assert.match(adminCode, /isLiveVerifiedPayment/);
+
+  const checkoutPage = await fetch(baseUrl + '/checkout.html');
+  assert.equal(checkoutPage.status, 200);
+  const checkoutHtml = await checkoutPage.text();
+  assert.match(checkoutHtml, /SIMULATED CHECKOUT/);
+  assert.match(checkoutHtml, /name="paymentMethod" value="stk" checked/);
+  assert.match(checkoutHtml, /name="paymentMethod" value="till"/);
+  assert.match(checkoutHtml, /id="payNow"/);
+  assert.match(checkoutHtml, /id="confirmSimulatedPayment"/);
+  const checkoutScript = await fetch(baseUrl + '/checkout.js');
+  assert.equal(checkoutScript.status, 200);
+  const checkoutCode = await checkoutScript.text();
+  assert.match(checkoutCode, /confirm_simulated_application_payment/);
 });
 
 test('frontend contains no service-role key or SQLite application path', async () => {

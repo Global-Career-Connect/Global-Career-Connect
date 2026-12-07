@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>M-Pesa Application Verification — Global Career Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="checkout-page">
+  <header class="checkout-header">
+    <a class="admin-brand" href="./index.html">Global Career Connect</a>
+    <span class="checkout-test-label">SIMULATED CHECKOUT · NO MONEY MOVES</span>
+  </header>
+  <main class="checkout-layout">
+    <section class="checkout-card checkout-payment" aria-labelledby="checkoutHeading">
+      <a class="checkout-back-link" href="./index.html?view=applicant">← Back to My Applications</a>
+      <h1 id="checkoutHeading">Application &amp; Credential Verification</h1>
+      <p class="checkout-lead">Choose how you would pay the verification fee. This checkout is currently a simulation and does not send an M-Pesa request or move money.</p>
+      <div class="checkout-fee-callout">
+        <strong id="checkoutFee">KSh 500</strong>
+        <span>Application &amp; Credential Verification</span>
+        <small>On a live checkout, enter your PIN only at the official M-PESA prompt on your phone. Never enter your PIN on this website.</small>
+      </div>
+
+      <fieldset class="checkout-methods">
+        <legend>Payment method</legend>
+        <label class="checkout-method">
+          <input type="radio" name="paymentMethod" value="stk" checked>
+          <span><strong>Pay With LIPA NA M-PESA</strong><small>STK Push · simulated for this test</small></span>
+        </label>
+        <label class="checkout-method">
+          <input type="radio" name="paymentMethod" value="till">
+          <span><strong>Pay To Till</strong><small>Manual fallback</small></span>
+        </label>
+      </fieldset>
+
+      <div id="stkPanel" class="checkout-method-panel">
+        <label for="checkoutPhone">M-Pesa phone number</label>
+        <input id="checkoutPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="+254 712 345 678" aria-describedby="checkoutPhoneError">
+        <small id="checkoutPhoneError" class="checkout-inline-error" role="status" hidden></small>
+        <small>Use a Kenyan mobile number registered with M-PESA.</small>
+        <button class="btn-submit checkout-pay-button" id="payNow" type="button">Pay Now</button>
+      </div>
+      <div id="tillPanel" class="checkout-method-panel" hidden>
+        <strong>Manual Till payment is not configured for this test.</strong>
+        <p>Do not send money to an unverified number. Contact support for payment instructions.</p>
+      </div>
+
+      <section id="simulatedPrompt" class="checkout-prompt" aria-live="polite" hidden>
+        <span class="checkout-prompt-mark" aria-hidden="true">M</span>
+        <h2>Simulated M-PESA prompt</h2>
+        <p id="promptMessage"></p>
+        <p class="checkout-safety-note">No real prompt was sent. This test never asks you to enter a PIN.</p>
+        <p id="checkoutError" class="checkout-error" role="status" hidden></p>
+        <div class="checkout-prompt-actions">
+          <button class="btn-submit" id="confirmSimulatedPayment" type="button">Confirm Simulated Payment</button>
+          <button class="auth-switch" id="cancelSimulatedPayment" type="button">Cancel</button>
+        </div>
+      </section>
+
+      <section id="paymentSuccess" class="checkout-success" aria-live="polite" hidden>
+        <h2>Test payment recorded</h2>
+        <p>This is a simulated payment only. It is not proof of a real M-PESA transaction.</p>
+        <p>Test receipt: <strong id="successReceipt"></strong></p>
+        <a class="btn-submit checkout-return-button" href="./index.html?view=applicant">Return to My Applications</a>
+      </section>
+      <p id="checkoutMessage" class="checkout-message" role="status"></p>
+    </section>
+
+    <aside class="checkout-card checkout-summary" aria-labelledby="summaryHeading">
+      <h2 id="summaryHeading">Application Summary</h2>
+      <dl>
+        <div><dt>Reference code</dt><dd id="summaryReference">Loading…</dd></div>
+        <div><dt>Target role</dt><dd id="summaryRole">—</dd></div>
+        <div><dt>Destination</dt><dd id="summaryCountry">—</dd></div>
+        <div><dt>Applicant</dt><dd id="summaryName">—</dd></div>
+        <div><dt>Phone</dt><dd id="summaryApplicantPhone">—</dd></div>
+      </dl>
+      <div class="checkout-unlocks">
+        <h3>What verification unlocks</h3>
+        <ul>
+          <li>Priority Credential Check</li>
+          <li>Digital CV Indexing</li>
+          <li>Employer Matching</li>
+        </ul>
+      </div>
+      <a class="checkout-support" href="mailto:support@globalcareerconnect.org">Questions? Contact support</a>
+    </aside>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" defer></script>
+  <script src="./auth-utils.js" defer></script>
+  <script src="./payment-msisdn.js" defer></script>
+  <script src="./checkout.js" defer></script>
+</body>
+</html>

@@ -152,7 +152,7 @@
     for (let from = 0; ; from += pageSize) {
       const { data, error } = await supabase
         .from('applications')
-        .select('id, reference, applicant_id, applicant_name, applicant_email, applicant_phone, sector, role, country, experience_years, cv_object_path, cv_original_name, status, submitted_at, application_status_history(status, note, changed_at, changed_by)')
+        .select('id, reference, applicant_id, applicant_name, applicant_email, applicant_phone, sector, role, country, experience_years, cv_data, cv_object_path, cv_original_name, payment_status, payment_amount, payment_phone, mpesa_receipt, paid_at, status, submitted_at, application_status_history(status, note, changed_at, changed_by)')
         .order('submitted_at', { ascending: false })
         .order('id', { ascending: true })
         .range(from, from + pageSize - 1);
@@ -218,10 +218,28 @@
         <td>${escapeHtml(application.role)}<span>${escapeHtml(application.country)}</span></td>
         <td>${escapeHtml(application.experience_years)} years</td>
         <td><span class="status-badge status-${escapeHtml(application.status)}">${escapeHtml(formatStatus(application.status))}</span></td>
+        <td>${renderPaymentBadge(application)}</td>
         <td>${escapeHtml(new Date(application.submitted_at).toLocaleString())}</td>
         <td><button class="table-action" type="button" data-open-application="${escapeHtml(application.id)}">View / Manage</button></td>
       </tr>`).join('');
     $('applicationsEmpty').hidden = filteredApplications.length > 0;
+  }
+
+  function isLiveVerifiedPayment(application) {
+    return application.payment_status === 'paid'
+      && Boolean(application.mpesa_receipt)
+      && !application.mpesa_receipt.startsWith('SIM-');
+  }
+
+  function renderPaymentBadge(application) {
+    if (application.payment_status === 'paid') {
+      const simulated = application.mpesa_receipt?.startsWith('SIM-');
+      return `<span class="payment-badge ${simulated ? 'payment-simulated' : 'payment-paid'}">${simulated ? 'Paid · Simulated' : 'Paid'}</span>
+        ${application.mpesa_receipt ? `<small class="payment-receipt">${escapeHtml(application.mpesa_receipt)}</small>` : ''}`;
+    }
+    const status = application.payment_status || 'unpaid';
+    const label = status === 'pending' ? 'Payment Pending' : status === 'failed' ? 'Payment Failed' : 'Unpaid';
+    return `<span class="payment-badge payment-unpaid">${label}</span>`;
   }
 
   function renderTimeline(history = []) {
@@ -256,11 +274,29 @@
       ['Reference Code', application.reference],
       ['Current Status', formatStatus(application.status)],
       ['Submitted Date', new Date(application.submitted_at).toLocaleString()],
-      ['Original CV Filename', application.cv_original_name || 'Not provided']
+      ['Payment', application.payment_status === 'paid'
+        ? application.mpesa_receipt?.startsWith('SIM-') ? 'Paid · SIMULATED (not Daraja verified)' : 'Paid'
+        : formatStatus(application.payment_status || 'unpaid')],
+      ['Payment Amount', `KSh ${Number(application.payment_amount || 0).toLocaleString('en-KE')}`],
+      ['Payment Phone', application.payment_phone || 'Not provided'],
+      ['M-Pesa Receipt', application.mpesa_receipt || 'Not paid'],
+      ['Paid At', application.paid_at ? new Date(application.paid_at).toLocaleString() : '—'],
+      ['CV Type', window.GCC_CV_DATA.hasCvData(application.cv_data)
+        ? 'Generated digital CV'
+        : application.cv_object_path ? application.cv_original_name || 'Uploaded CV' : 'Not provided']
     ].map(([label, value]) => `
       <div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
     $('applicationTimeline').innerHTML = renderTimeline(application.application_status_history || []);
-    $('downloadCv').disabled = !application.cv_object_path;
+    $('viewGeneratedCv').hidden = !window.GCC_CV_DATA.hasCvData(application.cv_data);
+    $('downloadUploadedCv').hidden = !application.cv_object_path;
+    $('downloadUploadedCv').disabled = !application.cv_object_path;
+    const verified = isLiveVerifiedPayment(application);
+    $('drawerStatus').disabled = !verified;
+    $('saveApplicationStatus').disabled = !verified;
+    $('paymentProcessingNotice').hidden = verified;
+    $('paymentProcessingNotice').textContent = application.payment_status === 'paid'
+      ? 'This simulated payment is not Daraja-verified. Application processing stays locked until a live verified payment is recorded.'
+      : 'Application processing is locked until a live M-Pesa payment is verified.';
     setMessage($('drawerMessage'), '');
   }
 
@@ -278,7 +314,7 @@
       setMessage($('drawerMessage'), 'No CV is available for this application.', true);
       return;
     }
-    const button = $('downloadCv');
+    const button = $('downloadUploadedCv');
     button.disabled = true;
     setMessage($('drawerMessage'), 'Preparing secure CV download...');
     try {
@@ -298,10 +334,43 @@
     }
   }
 
+  async function viewGeneratedCv() {
+    const application = applications.find((item) => item.id === selectedApplicationId);
+    if (!application || !window.GCC_CV_DATA.hasCvData(application.cv_data)) {
+      setMessage($('drawerMessage'), 'No generated CV is available for this application.', true);
+      return;
+    }
+    const button = $('viewGeneratedCv');
+    button.disabled = true;
+    try {
+      await requireAdmin();
+      window.GCC_CV_PREVIEW.open({
+        applicant: {
+          name: application.applicant_name,
+          role: application.role,
+          country: application.country,
+          email: application.applicant_email,
+          phone: application.applicant_phone,
+          experienceYears: application.experience_years
+        },
+        cvData: application.cv_data
+      });
+      setMessage($('drawerMessage'), '');
+    } catch (error) {
+      setMessage($('drawerMessage'), `Could not open generated CV: ${error.message}`, true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function updateStatus() {
     const application = applications.find((item) => item.id === selectedApplicationId);
     const newStatus = $('drawerStatus').value;
     if (!application) return;
+    if (!isLiveVerifiedPayment(application)) {
+      setMessage($('drawerMessage'), 'Only applications with a live, verified M-Pesa receipt can be processed.', true);
+      return;
+    }
     if (!statuses.includes(newStatus)) {
       setMessage($('drawerMessage'), 'Choose a valid application status.', true);
       return;
@@ -429,7 +498,8 @@
     $('applicationDrawerBackdrop').addEventListener('click', (event) => {
       if (event.target === $('applicationDrawerBackdrop')) $('applicationDrawerBackdrop').hidden = true;
     });
-    $('downloadCv').addEventListener('click', downloadCv);
+    $('viewGeneratedCv').addEventListener('click', viewGeneratedCv);
+    $('downloadUploadedCv').addEventListener('click', downloadCv);
     $('saveApplicationStatus').addEventListener('click', updateStatus);
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') $('applicationDrawerBackdrop').hidden = true;

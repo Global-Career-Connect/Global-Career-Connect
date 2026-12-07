@@ -27,6 +27,7 @@
         <div class="nav-actions">
           <a class="btn-start" href="#apply" id="startAppBtn">Start Application</a>
           <span class="account-status" id="accountStatus" aria-live="polite"></span>
+          <button class="nav-signout" id="topSignOutBtn" type="button" hidden>Log Out</button>
           <button class="btn-account" type="button" id="accountBtn" aria-label="Candidate portal sign in">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="8.5" r="3.75"/>
@@ -48,7 +49,7 @@
             >
           </div>
 
-          <button class="btn-cv" type="button" id="cvButton" aria-label="Upload or manage digital CV">
+          <button class="btn-cv" type="button" id="cvButton" aria-label="Build or manage digital CV">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>
               <path d="M14 3v5h5"/>
@@ -171,7 +172,7 @@
       <div class="workspace-card" id="apply" aria-labelledby="applyHeading">
         <span class="eyebrow">Zero-Paperwork Submission</span>
         <h2 id="applyHeading">Apply Online</h2>
-        <p class="card-lead">Submit your digital profile, attach your CV and license credentials, and receive a live tracking reference instantly.</p>
+        <p class="card-lead">Build a professional digital CV, submit your profile, and receive a live tracking reference instantly.</p>
 
         <form class="app-form" id="applyForm" novalidate>
           <input type="hidden" id="a_country" name="a_country">
@@ -185,7 +186,7 @@
             </label>
             <label class="f">
               <span>Phone Number</span>
-              <input type="tel" name="phone" id="phone" placeholder="0712 345 678" required>
+              <input type="tel" inputmode="tel" maxlength="16" name="phone" id="phone" placeholder="0712 345 678" required>
               <small class="err" id="e_phone"></small>
             </label>
           </div>
@@ -197,13 +198,64 @@
               <small class="err" id="e_experience"></small>
             </label>
           </div>
-          <div class="form-row">
-            <label class="f">
-              <span>CV (PDF or Word, max 5 MB)</span>
-              <input type="file" name="cv_file" id="cv_file" accept=".pdf,.doc,.docx" required>
-              <small class="err" id="e_cv"></small>
+          <section class="cv-builder-section" aria-labelledby="cvBuilderHeading">
+            <div class="cv-builder-heading">
+              <div>
+                <h3 id="cvBuilderHeading">Build Your Digital CV</h3>
+                <p>Complete your profile and preview the formatted document before submitting.</p>
+              </div>
+              <button class="btn-submit cv-preview-trigger" type="button" id="previewDraftCv">Preview CV</button>
+            </div>
+
+            <label class="f cv-builder-field">
+              <span>Professional Summary</span>
+              <textarea id="cvSummary" rows="4" maxlength="4000" placeholder="Summarize your experience, strengths, and career goals"></textarea>
             </label>
-          </div>
+
+            <div class="cv-builder-group">
+              <h4>Work Experience</h4>
+              <div id="cvExperienceEntries">
+                <fieldset class="cv-entry cv-experience-entry">
+                  <legend>Experience 1</legend>
+                  <button class="cv-remove-entry" type="button" data-remove-cv-entry aria-label="Remove experience 1">Remove</button>
+                  <label>Role / Title<input data-cv-field="title" type="text" maxlength="120"></label>
+                  <label>Employer / Organization<input data-cv-field="employer" type="text" maxlength="160"></label>
+                  <label>Location<input data-cv-field="location" type="text" maxlength="120"></label>
+                  <label>Start Date<input data-cv-field="startDate" type="date"></label>
+                  <label>End Date<input data-cv-field="endDate" type="date"></label>
+                  <label class="cv-current-role"><input data-cv-field="current" type="checkbox"> Currently working here</label>
+                  <label class="cv-entry-wide">Key Responsibilities<textarea data-cv-field="responsibilities" rows="3" maxlength="3000"></textarea></label>
+                </fieldset>
+              </div>
+              <button class="auth-switch" id="addCvExperience" type="button">+ Add Experience</button>
+            </div>
+
+            <div class="cv-builder-group">
+              <h4>Education &amp; Certifications</h4>
+              <div id="cvEducationEntries">
+                <fieldset class="cv-entry cv-education-entry">
+                  <legend>Education 1</legend>
+                  <button class="cv-remove-entry" type="button" data-remove-cv-entry aria-label="Remove education 1">Remove</button>
+                  <label>Qualification / Certificate<input data-cv-field="qualification" type="text" maxlength="180"></label>
+                  <label>Institution<input data-cv-field="institution" type="text" maxlength="180"></label>
+                  <label>Completion Date<input data-cv-field="completionDate" type="date"></label>
+                </fieldset>
+              </div>
+              <button class="auth-switch" id="addCvEducation" type="button">+ Add Education</button>
+            </div>
+
+            <div class="form-row cv-builder-lists">
+              <label class="f">
+                <span>Key Skills (comma-separated)</span>
+                <input id="cvSkills" type="text" maxlength="1200" placeholder="e.g. Patient care, Teamwork, First aid">
+              </label>
+              <label class="f">
+                <span>Spoken Languages (comma-separated)</span>
+                <input id="cvLanguages" type="text" maxlength="600" placeholder="e.g. English, Swahili">
+              </label>
+            </div>
+            <p class="cv-builder-error" id="cvBuilderError" role="status" hidden></p>
+          </section>
 
           <div class="consent">
             <label><input type="checkbox" name="consent" id="consent" required>
@@ -212,7 +264,7 @@
           </div>
 
           <div class="form-footer">
-            <span class="pledge">Zero candidate placement fees</span>
+            <span class="pledge">Nominal registration/processing fee; zero candidate placement fees</span>
             <button type="submit" class="btn-submit">Submit Digital Application</button>
           </div>
 
@@ -225,7 +277,11 @@
       <div class="workspace-card" id="track" aria-labelledby="trackHeading">
         <span class="eyebrow">Real-Time Verification</span>
         <h2 id="trackHeading">Your Application Status</h2>
-        <p class="card-lead">Sign in to view your applications and their verified status history.</p>
+        <p class="card-lead" id="latestApplicationMessage">Sign in to view your applications and their verified status history.</p>
+        <div class="latest-application-status" id="latestApplicationStatus" hidden>
+          <strong id="latestApplicationReference"></strong>
+          <span class="status-pill" id="latestApplicationBadge"></span>
+        </div>
         <button type="button" class="btn-submit" id="openPortalBtn">Sign In to View Applications</button>
       </div>
     </section>
@@ -273,7 +329,11 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" defer></script>
   <script src="./auth-utils.js" defer></script>
+  <script src="./cv-data.js" defer></script>
+  <script src="./payment-msisdn.js" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./cv-preview.js" defer></script>
+  <script src="./payment-config.js" defer></script>
   <script src="./portal.js" defer></script>
 </body>
 </html>

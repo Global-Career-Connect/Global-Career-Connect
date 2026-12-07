@@ -16,6 +16,7 @@
   } = window.GCC_AUTH_UTILS;
   let supabase;
   let sessionUser = null;
+  let loadedApplicantApplications = [];
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -59,8 +60,13 @@
   }
 
   function updateAccountUi(user) {
+    window.GCC_CURRENT_USER_EMAIL = user?.email || '';
     const status = $('accountStatus');
-    status.textContent = user?.email ? `Signed in: ${user.email}` : '';
+    status.textContent = user?.email || '';
+    status.title = user?.email || '';
+    $('topSignOutBtn').hidden = !user;
+    $('accountBtn').hidden = Boolean(user);
+    $('openPortalBtn').textContent = user?.email ? 'View My Applications' : 'Sign In to View Applications';
     const label = user?.email ? `Signed in as ${user.email}. Open applicant dashboard` : 'Candidate portal sign in';
     $('accountBtn').setAttribute('aria-label', label);
     $('accountBtn').title = label;
@@ -157,6 +163,41 @@
     return status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
   }
 
+  function renderLatestApplication(application) {
+    $('latestApplicationStatus').hidden = !application;
+    setMessage($('latestApplicationMessage'), application
+      ? 'Your latest application'
+      : 'No applications submitted yet.');
+    if (!application) return;
+    $('latestApplicationReference').textContent = application.reference;
+    $('latestApplicationBadge').textContent = formatStatus(application.status);
+    $('latestApplicationBadge').className = `status-pill status-${application.status}`;
+  }
+
+  async function loadLatestApplicationStatus(user) {
+    if (!user) {
+      $('latestApplicationStatus').hidden = true;
+      setMessage($('latestApplicationMessage'), 'Sign in to view your applications and their verified status history.');
+      return;
+    }
+    try {
+      const { data, error } = await supabase
+        .from('applications')
+        .select('reference, status, submitted_at')
+        .eq('applicant_id', user.id)
+        .order('submitted_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      if (sessionUser?.id === user.id) renderLatestApplication(data);
+    } catch (error) {
+      if (sessionUser?.id === user.id) {
+        $('latestApplicationStatus').hidden = true;
+        setMessage($('latestApplicationMessage'), `Could not load your latest application: ${error.message}`, true);
+      }
+    }
+  }
+
   function renderTimeline(history = []) {
     if (!history.length) return '<p class="empty-state">No status updates yet.</p>';
     return `<ol class="timeline">${history
@@ -172,6 +213,12 @@
   }
 
   function renderApplicantCard(application, cvUrl) {
+    const generatedCv = window.GCC_CV_DATA.hasCvData(application.cv_data);
+    const isPaid = application.payment_status === 'paid';
+    const simulated = isPaid && application.mpesa_receipt?.startsWith('SIM-');
+    const paymentLabel = isPaid
+      ? simulated ? 'Paid · Simulated' : 'Verified / Paid'
+      : application.payment_status === 'failed' ? 'Payment Failed' : 'Payment Pending';
     return `<article class="application-card">
       <div class="application-card-head">
         <div><strong>${escapeHtml(application.reference)}</strong>
@@ -179,6 +226,14 @@
         <span class="status-pill">${escapeHtml(formatStatus(application.status))}</span>
       </div>
       <p class="application-date">Submitted ${escapeHtml(new Date(application.submitted_at).toLocaleString())}</p>
+      <div class="application-payment">
+        <span class="payment-badge ${isPaid && !simulated ? 'payment-paid' : isPaid ? 'payment-simulated' : 'payment-unpaid'}">${escapeHtml(paymentLabel)}</span>
+        ${isPaid && application.mpesa_receipt ? `<span class="payment-receipt">M-Pesa receipt: ${escapeHtml(application.mpesa_receipt)}</span>` : ''}
+        ${!isPaid && ['unpaid', 'failed'].includes(application.payment_status || 'unpaid')
+          ? `<button class="btn-submit pay-verification-button" type="button" data-pay-application="${escapeHtml(application.id)}">Pay Verification Fee</button>`
+          : ''}
+      </div>
+      ${generatedCv ? `<button class="cv-link cv-preview-button" type="button" data-view-applicant-cv="${escapeHtml(application.id)}">View my CV</button>` : ''}
       ${cvUrl ? `<a class="cv-link" href="${escapeHtml(cvUrl)}" target="_blank" rel="noopener">View my CV</a>` : ''}
       ${renderTimeline(application.application_status_history || [])}
     </article>`;
@@ -241,7 +296,7 @@
     setMessage(message, 'Loading your applications...');
     const { data, error } = await supabase
       .from('applications')
-      .select('id, reference, submitted_at, country, role, status, cv_object_path, application_status_history(status, note, changed_at)')
+      .select('id, reference, submitted_at, applicant_name, applicant_email, applicant_phone, experience_years, country, role, status, cv_data, cv_object_path, payment_status, payment_amount, payment_phone, mpesa_receipt, paid_at, application_status_history(status, note, changed_at)')
       .eq('applicant_id', user.id)
       .order('submitted_at', { ascending: false });
     if (error) {
@@ -249,9 +304,12 @@
       return;
     }
     if (!data.length) {
+      loadedApplicantApplications = [];
       setMessage(message, 'You have not submitted any applications yet.');
       return;
     }
+    loadedApplicantApplications = data;
+    renderLatestApplication(data[0]);
     setMessage(message, '');
     const cards = await Promise.all(data.map(async (application) => {
       const cvUrl = application.cv_object_path
@@ -279,7 +337,6 @@
       return;
     }
 
-    const file = $('cv_file').files[0];
     const role = $('a_role').value.trim();
     const country = $('a_country').value;
     const sector = document.querySelector('input[name="sector"]:checked')?.value;
@@ -287,7 +344,6 @@
     const phone = $('phone').value.trim();
     const experience = Number($('experience').value);
     const consent = $('consent').checked;
-    const fileExtension = file?.name.split('.').pop().toLowerCase();
     const compactPhone = phone.replace(/[\s\-()]/g, '');
     const phoneMatch = compactPhone.match(/^(?:\+?254|0)([71]\d{8})$/);
 
@@ -297,7 +353,10 @@
       return;
     }
     if (!phoneMatch) {
-      setMessage(formMessage, 'Enter a valid Kenyan phone number.', true);
+      window.GCC_SET_FIELD_ERROR(
+        'phone',
+        'Enter a complete Kenyan mobile number: 10 digits starting 07/01, or 12 digits with 254/+254.'
+      );
       $('phone').focus();
       return;
     }
@@ -318,13 +377,16 @@
       setMessage(formMessage, 'Please agree to the processing of your application data.', true);
       return;
     }
-    if (!file || file.size > 5 * 1024 * 1024 || !['pdf', 'doc', 'docx'].includes(fileExtension)) {
-      setMessage(formMessage, 'Upload a PDF or Word CV no larger than 5 MB.', true);
-      $('cv_file').focus();
+    const cvData = window.GCC_CV_DATA.collectCvData(form);
+    const cvErrors = window.GCC_CV_DATA.validateCvData(cvData);
+    if (cvErrors.length) {
+      $('cvBuilderError').textContent = cvErrors.join(' ');
+      $('cvBuilderError').hidden = false;
+      $('cvSummary').focus();
       return;
     }
+    $('cvBuilderError').hidden = true;
 
-    let uploadedPath;
     const submit = form.querySelector('[type="submit"]');
     submit.disabled = true;
     try {
@@ -339,17 +401,6 @@
         }, { onConflict: 'id' });
       if (profileError) throw new Error(`Could not save your profile: ${profileError.message}`);
 
-      const objectPath = `${user.id}/${crypto.randomUUID()}.${fileExtension}`;
-      const { data: uploadedFile, error: uploadError } = await supabase.storage
-        .from('cvs')
-        .upload(objectPath, file, {
-          cacheControl: '3600',
-          contentType: file.type || 'application/octet-stream',
-          upsert: false
-        });
-      if (uploadError) throw new Error(`Could not upload your CV: ${uploadError.message}`);
-      uploadedPath = uploadedFile.path;
-
       const { data: application, error: applicationError } = await supabase
         .from('applications')
         .insert({
@@ -361,38 +412,23 @@
           role,
           country,
           experience_years: experience,
-          cv_object_path: uploadedPath,
-          cv_original_name: file.name
+          cv_data: cvData,
+          cv_object_path: null,
+          payment_status: 'unpaid',
+          payment_amount: window.GCC_PAYMENT_CONFIG.REGISTRATION_FEE_KES
         })
-        .select('reference, status')
+        .select('id, reference, status')
         .single();
       if (applicationError) {
-        const cleanup = await supabase.storage.from('cvs').remove([uploadedPath]);
-        if (cleanup.error) console.error('Could not remove CV after failed application insert:', cleanup.error);
-        uploadedPath = null;
         if (applicationError.code === '23505') {
           throw new Error('You have already applied for this role in this country.');
         }
         throw new Error(`Could not save your application: ${applicationError.message}`);
       }
 
-      setMessage(
-        formMessage,
-        `Application received. Your reference number is ${application.reference}. Receiving your application does not guarantee a job or a visa.`
-      );
-      form.reset();
-      document.querySelector('input[name="sector"][value="healthcare"]').checked = true;
-      const selectedCountry = $('country').selectedOptions[0];
-      $('a_country').value = selectedCountry?.value ? selectedCountry.textContent : '';
-      $('a_role').value = $('role').value.trim();
-      if (!document.getElementById('applicantDashboard').hidden) {
-        await loadApplicantApplications(user);
-      }
+      window.location.assign(`./checkout.html?application_id=${encodeURIComponent(application.id)}`);
+      return;
     } catch (error) {
-      if (uploadedPath) {
-        const cleanup = await supabase.storage.from('cvs').remove([uploadedPath]);
-        if (cleanup.error) console.error('Could not clean up uploaded CV:', cleanup.error);
-      }
       const message = error.code === 'AUTH_REQUIRED'
         ? 'Sign in before submitting an application.'
         : error.message || 'Could not submit your application.';
@@ -414,13 +450,34 @@
     );
 
     $('accountBtn').addEventListener('click', openAuthModal);
-    $('openPortalBtn').addEventListener('click', openAuthModal);
     $('refreshApplicationsBtn').addEventListener('click', async () => {
       try {
         await loadApplicantApplications(await getVerifiedUser());
       } catch (error) {
         setMessage($('applicantDashboardMessage'), error.message, true);
       }
+    });
+    $('applicantApplications').addEventListener('click', (event) => {
+      const paymentButton = event.target.closest('[data-pay-application]');
+      if (paymentButton) {
+        window.location.assign(`./checkout.html?application_id=${encodeURIComponent(paymentButton.dataset.payApplication)}`);
+        return;
+      }
+      const button = event.target.closest('[data-view-applicant-cv]');
+      if (!button) return;
+      const application = loadedApplicantApplications.find((item) => item.id === button.dataset.viewApplicantCv);
+      if (!application) return;
+      window.GCC_CV_PREVIEW.open({
+        applicant: {
+          name: application.applicant_name,
+          role: application.role,
+          country: application.country,
+          email: application.applicant_email,
+          phone: application.applicant_phone,
+          experienceYears: application.experience_years
+        },
+        cvData: application.cv_data
+      });
     });
     $('modalClose').addEventListener('click', () => { modal.hidden = true; });
     const signOut = async () => {
@@ -433,6 +490,7 @@
       modal.hidden = true;
     };
     $('signOutBtn').addEventListener('click', signOut);
+    $('topSignOutBtn').addEventListener('click', signOut);
     modal.addEventListener('click', (event) => {
       if (event.target === modal) modal.hidden = true;
     });
@@ -440,13 +498,20 @@
     const { data } = await supabase.auth.getSession();
     sessionUser = data.session?.user || null;
     updateAccountUi(sessionUser);
+    await loadLatestApplicationStatus(sessionUser);
     supabase.auth.onAuthStateChange((_event, session) => {
       sessionUser = session?.user || null;
       updateAccountUi(sessionUser);
+      loadLatestApplicationStatus(sessionUser);
       if (!sessionUser) {
         $('applicantDashboard').hidden = true;
         $('applicantApplications').replaceChildren();
+        loadedApplicantApplications = [];
       }
+    });
+    $('openPortalBtn').addEventListener('click', () => {
+      if (sessionUser) openApplicantDashboard();
+      else openAuthModal();
     });
   }
 
