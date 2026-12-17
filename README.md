@@ -39,7 +39,24 @@ Apply the SQL migration in `supabase/migrations/20261207090000_add_application_c
 
 ## M-Pesa verification checkout
 
-Apply `supabase/migrations/20261207093000_add_application_payment_checkout.sql` after the CV migration. New applications redirect to `/checkout.html`; unpaid applications can reopen it from My Applications. The checkout currently simulates STK confirmation only: no M-Pesa request or money movement occurs, test receipts start with `SIM-`, and admin application processing remains locked until a live Daraja-verified receipt is available. The Pay-To-Till option is shown but cannot accept manual payments until verified Till instructions are configured. Replace the simulated confirmation RPC with server-side Daraja integration before using this for real payments.
+Apply `supabase/migrations/20261207093000_add_application_payment_checkout.sql` and then `supabase/migrations/20261217151300_replace_simulated_checkout_with_daraja.sql`. The checkout starts a Safaricom Daraja Sandbox STK Push from the `mpesa-stk-push` Edge Function and receives asynchronous results at `mpesa-callback`. Sandbox payments are tests and do not move real money. Manual Till payments remain unavailable until verified instructions are configured.
+
+Link the Supabase project, then configure the Daraja Sandbox credentials and a callback URL with a long random token. Use the same callback URL in the `DARAJA_CALLBACK_URL` secret and Safaricom's Daraja app configuration:
+
+```sh
+supabase secrets set \
+  DARAJA_CONSUMER_KEY="YOUR_SANDBOX_CONSUMER_KEY" \
+  DARAJA_CONSUMER_SECRET="YOUR_SANDBOX_CONSUMER_SECRET" \
+  DARAJA_SHORTCODE="174379" \
+  DARAJA_PASSKEY="YOUR_SANDBOX_PASSKEY" \
+  DARAJA_CALLBACK_URL="https://YOUR_PROJECT_REF.supabase.co/functions/v1/mpesa-callback?token=YOUR_LONG_RANDOM_TOKEN"
+
+supabase db push
+supabase functions deploy mpesa-stk-push
+supabase functions deploy mpesa-callback --no-verify-jwt
+```
+
+Replace the placeholders locally and keep the callback token private. The callback endpoint validates that token because Safaricom callbacks do not carry a Supabase user JWT.
 
 ## Database and Storage assumptions
 

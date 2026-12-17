@@ -154,15 +154,17 @@ test('serves a public applicant page and a separate admin workspace', async () =
   const checkoutPage = await fetch(baseUrl + '/checkout.html');
   assert.equal(checkoutPage.status, 200);
   const checkoutHtml = await checkoutPage.text();
-  assert.match(checkoutHtml, /SIMULATED CHECKOUT/);
+  assert.match(checkoutHtml, /SAFARICOM DARAJA SANDBOX/);
   assert.match(checkoutHtml, /name="paymentMethod" value="stk" checked/);
   assert.match(checkoutHtml, /name="paymentMethod" value="till"/);
   assert.match(checkoutHtml, /id="payNow"/);
-  assert.match(checkoutHtml, /id="confirmSimulatedPayment"/);
+  assert.match(checkoutHtml, /id="paymentPending"/);
   const checkoutScript = await fetch(baseUrl + '/checkout.js');
   assert.equal(checkoutScript.status, 200);
   const checkoutCode = await checkoutScript.text();
-  assert.match(checkoutCode, /confirm_simulated_application_payment/);
+  assert.match(checkoutCode, /functions\.invoke\('mpesa-stk-push'/);
+  assert.match(checkoutCode, /refreshPaymentStatus/);
+  assert.doesNotMatch(checkoutCode, /simulated|confirm_simulated_application_payment/i);
 });
 
 test('frontend contains no service-role key or SQLite application path', async () => {

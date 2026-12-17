@@ -5,6 +5,7 @@
   const { getSupabaseConfig, formatAuthError } = window.GCC_AUTH_UTILS;
   let supabase;
   let application;
+  let pollingPromise;
 
   function setMessage(element, message, isError = false) {
     element.textContent = message;
@@ -28,19 +29,21 @@
     const closed = ['paid', 'pending'].includes(status);
     $('stkPanel').hidden = closed;
     $('tillPanel').hidden = closed;
-    $('simulatedPrompt').hidden = true;
+    $('paymentPending').hidden = status !== 'pending';
     $('paymentSuccess').hidden = status !== 'paid';
     $('payNow').hidden = closed;
+
     if (status === 'paid') {
       $('successReceipt').textContent = receipt || 'No receipt reference returned';
-      setMessage($('checkoutMessage'), 'Payment status: paid (simulated only).');
-    } else {
-      setMessage($('checkoutMessage'), status === 'pending'
-        ? 'A payment request is already being processed.'
-        : status === 'failed'
-          ? 'The last payment attempt failed. You can try again.'
-          : 'Payment is unpaid. Continue to the simulated checkout when ready.');
+      setMessage($('checkoutMessage'), 'Payment status: paid.');
+      return;
     }
+
+    setMessage($('checkoutMessage'), status === 'pending'
+      ? 'Waiting for Safaricom to confirm the payment. Do not send another request.'
+      : status === 'failed'
+        ? 'The last payment attempt failed. You can try again.'
+        : 'Payment is unpaid. Continue to checkout when ready.');
   }
 
   function showApplication(record) {
@@ -80,40 +83,88 @@
     showApplication(data);
   }
 
-  async function confirmSimulatedPayment() {
+  async function refreshPaymentStatus() {
+    const { data, error } = await supabase
+      .from('applications')
+      .select('payment_status, payment_phone, mpesa_receipt, paid_at')
+      .eq('id', application.id)
+      .eq('applicant_id', application.applicant_id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('This application is no longer available for your account.');
+    showApplication({ ...application, ...data });
+  }
+
+  async function pollPaymentStatus() {
+    while (application?.payment_status === 'pending') {
+      await new Promise((resolve) => window.setTimeout(resolve, 3000));
+      await refreshPaymentStatus();
+    }
+  }
+
+  function startPaymentPolling() {
+    if (pollingPromise) return pollingPromise;
+    pollingPromise = pollPaymentStatus()
+      .catch((error) => {
+        console.error('M-Pesa payment status polling failed:', error);
+        $('checkoutError').textContent = `Could not refresh payment status: ${error.message}`;
+        $('checkoutError').hidden = false;
+        setMessage($('checkoutMessage'), 'Payment is still pending. Refresh this page to resume checking.', true);
+      })
+      .finally(() => {
+        pollingPromise = null;
+      });
+    return pollingPromise;
+  }
+
+  async function startStkPush() {
     const phone = normalizePhone($('checkoutPhone').value);
     if (!phone) {
       setPhoneError('Enter a complete Kenyan mobile number: 10 digits starting 07/01, or 12 digits with 254/+254.');
       $('checkoutPhone').focus();
       return;
     }
+
     setPhoneError('');
-    const button = $('confirmSimulatedPayment');
+    const button = $('payNow');
     button.disabled = true;
     $('checkoutError').hidden = true;
-    setMessage($('checkoutError'), 'Recording simulated payment…');
-    $('checkoutError').hidden = false;
+    $('paymentPending').hidden = false;
+    $('pendingMessage').textContent = 'Sending a secure M-PESA payment request to your phone…';
+    setMessage($('checkoutMessage'), 'Contacting Daraja Sandbox…');
+
     try {
-      const { data, error } = await supabase.rpc('confirm_simulated_application_payment', {
-        p_application_id: application.id,
-        p_phone: phone
+      const { data, error } = await supabase.functions.invoke('mpesa-stk-push', {
+        body: { application_id: application.id, phone },
       });
       if (error) throw error;
-      const result = Array.isArray(data) ? data[0] : data;
-      if (result?.payment_status !== 'paid' || !result.mpesa_receipt) {
-        throw new Error('The database did not confirm the simulated payment.');
+      if (!data?.CheckoutRequestID) {
+        throw new Error('Daraja did not return a checkout request ID.');
       }
-      application.payment_status = result.payment_status;
-      application.mpesa_receipt = result.mpesa_receipt;
+
+      application.payment_status = 'pending';
       application.payment_phone = phone;
-      application.paid_at = result.paid_at;
-      $('simulatedPrompt').hidden = true;
-      setPaymentState(application.payment_status, application.mpesa_receipt);
+      setPaymentState('pending');
+      $('pendingMessage').textContent = `A payment request was sent to ${phone}. Complete it on your phone.`;
+      startPaymentPolling();
     } catch (error) {
-      setMessage($('checkoutError'), `Could not record simulated payment: ${error.message}`, true);
+      try {
+        await refreshPaymentStatus();
+      } catch (refreshError) {
+        console.error('Could not reload payment state after STK Push error:', refreshError);
+      }
+      $('paymentPending').hidden = application.payment_status !== 'pending';
+      $('checkoutError').textContent = error.message || 'The payment request could not be started.';
       $('checkoutError').hidden = false;
+      if (application.payment_status === 'pending') {
+        $('pendingMessage').textContent = 'The request may still be processing. Do not retry until its status is confirmed.';
+        setMessage($('checkoutMessage'), 'Payment is pending. Refresh this page to resume checking.', true);
+        startPaymentPolling();
+      } else {
+        setMessage($('checkoutMessage'), `Could not send M-PESA request: ${error.message}`, true);
+      }
     } finally {
-      button.disabled = false;
+      button.disabled = ['paid', 'pending'].includes(application.payment_status);
     }
   }
 
@@ -135,25 +186,8 @@
     document.querySelectorAll('input[name="paymentMethod"]').forEach((input) => {
       input.addEventListener('change', toggleMethod);
     });
-    $('payNow').addEventListener('click', () => {
-      const phone = normalizePhone($('checkoutPhone').value);
-      if (!phone) {
-        setPhoneError('Enter a complete Kenyan mobile number: 10 digits starting 07/01, or 12 digits with 254/+254.');
-        $('checkoutPhone').focus();
-        return;
-      }
-      setPhoneError('');
-      $('checkoutPhone').value = phone;
-      $('promptMessage').textContent = `Test STK Push prepared for ${phone}. No real M-PESA prompt was sent.`;
-      $('simulatedPrompt').hidden = false;
-      $('checkoutError').hidden = true;
-      setMessage($('checkoutMessage'), '');
-    });
-    $('confirmSimulatedPayment').addEventListener('click', confirmSimulatedPayment);
-    $('cancelSimulatedPayment').addEventListener('click', () => {
-      $('simulatedPrompt').hidden = true;
-      setMessage($('checkoutMessage'), 'No payment was recorded.');
-    });
+    $('payNow').addEventListener('click', startStkPush);
+    if (application.payment_status === 'pending') startPaymentPolling();
   }
 
   initialize().catch((error) => {
